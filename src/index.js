@@ -1,4 +1,3 @@
-/* eslint-disable no-underscore-dangle */
 import axios from 'axios';
 import probeImageSize from 'probe-image-size';
 
@@ -15,6 +14,13 @@ const _parseVideoRequestJSONFields = (videoRequest) => ({
   ),
 });
 
+const idSegment = (id) => {
+  if ((typeof id !== 'string' && !Number.isSafeInteger(id)) || id === '' || id === '.' || id === '..') {
+    throw new TypeError('An API identifier is required.');
+  }
+  return encodeURIComponent(id);
+};
+
 export default class VideomatikAPI {
   constructor({
     apiKey,
@@ -24,8 +30,16 @@ export default class VideomatikAPI {
     this.apiKey = apiKey;
     this.currentAccessToken = null;
 
+    const origin = new URL(host).origin;
     this.axios = axios.create({
       baseURL: this.host,
+      allowAbsoluteUrls: false,
+      redact: ['authorization', 'proxy-authorization', 'cookie', 'auth', 'apiKey', 'data'],
+      beforeRedirect(options) {
+        if (new URL(options.href).origin !== origin) {
+          throw new Error('Redirect outside the configured Videomatik origin.');
+        }
+      },
       headers: {
         'Content-Type': 'application/json',
         authorization: apiKey,
@@ -52,7 +66,7 @@ export default class VideomatikAPI {
    */
   async getTemplateCustomJSON(templateId, options = { getImageSizes: false }) {
     const customJSON = await this._getRequestData({
-      url: `/v1/templates/${templateId}/custom-json`,
+      url: `/v1/templates/${idSegment(templateId)}/custom-json`,
     });
 
     const { getImageSizes } = options;
@@ -83,7 +97,7 @@ export default class VideomatikAPI {
 
   async getTemplateCompositions(templateId) {
     return this._getRequestData({
-      url: `/v1/templates/${templateId}/compositions`,
+      url: `/v1/templates/${idSegment(templateId)}/compositions`,
     });
   }
 
@@ -102,7 +116,7 @@ export default class VideomatikAPI {
 
   async getOneVideoRequest(id) {
     const videoRequest = await this._getRequestData({
-      url: `/v1/video-requests/${id}`,
+      url: `/v1/video-requests/${idSegment(id)}`,
     });
 
     return _parseVideoRequestJSONFields(videoRequest);

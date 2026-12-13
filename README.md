@@ -12,18 +12,30 @@ npm i --save @videomatik/api
 
 ## Authentication
 
-First, you should get your Videomatik API **Api Key** on your [Account Settings](https://videomatik.com.br/settings/), then
-you can start using this project by instantiating the main class.
+Get your API key from [Account Settings](https://videomatik.com.br/settings/).
+Use the client in server-side code. Read the API key from private runtime
+configuration and keep it out of browser bundles and logs.
 
 ```javascript
 import VideomatikAPI from '@videomatik/api';
 
 const api = new VideomatikAPI({
-  apiKey: '< your api key >',
+    apiKey: process.env.VIDEOMATIK_API_KEY,
 });
 ```
 You can also specify a different API endpoint via the `host` param on the constructor.
-After that, you can start calling the API methods.
+Use the canonical HTTPS origin of your service. Authenticated redirects must
+remain on that origin. Pass the raw ID as the template or request identifier.
+The SDK encodes it as one path segment. When logging failures, record the status
+and a request ID. Avoid logging the underlying request or headers.
+
+## Local development
+
+Use a maintained Node.js 22 release and npm. Run `npm ci`, `npm run lint:fix`,
+and `npm test`. Tests build the package, use synthetic data and never request a
+render. For the separate live example, run `npm ci` in `example/` after
+building the package, set `VIDEOMATIK_API_KEY` privately, and use `npm start`.
+That command requests a real video.
 
 ## Templates
 
