@@ -1,10 +1,7 @@
-// eslint-disable-next-line import/no-unresolved
-import VideomatikAPI from '@videomatik/api';
-
-const VIDEOMATIK_API_KEY = '< your api key >';
+const VideomatikAPI = require('@videomatik/api');
 
 const authenticateOnVideomatikAPI = () => new VideomatikAPI({
-  apiKey: VIDEOMATIK_API_KEY,
+  apiKey: process.env.VIDEOMATIK_API_KEY,
 });
 
 const createVideoRequest = async (videomatikApi) => {
@@ -13,7 +10,7 @@ const createVideoRequest = async (videomatikApi) => {
   // Get a Template Custom JSON
 
   const customJSON = await videomatikApi.getTemplateCustomJSON(templateId, { getImageSizes: true });
-  console.log(customJSON.images);
+  console.log('Template image count', customJSON.images?.length || 0);
 
   // Edit the Custom JSON
   customJSON.texts[4].value = 'change text';
@@ -34,15 +31,14 @@ const createVideoRequest = async (videomatikApi) => {
 
 const getVideoRequestStatus = async (videomatikApi, videoRequestId) => {
   const videoRequest = await videomatikApi.getOneVideoRequest(videoRequestId);
-  console.log(videoRequest);
+  console.log('Video request', videoRequest.id, videoRequest.renderJob?.state);
 };
 
 const listTemplateCompositions = async (videomatikApi) => {
   const templateId = 'oferta-varejo-nujyuua';
   // const templateId = 'template-na-s3-mrfrjes';
   const compositions = await videomatikApi.getTemplateCompositions(templateId);
-  console.log('Compositions:');
-  console.log(compositions);
+  console.log('Available compositions', compositions.map((c) => c.id));
 };
 
 async function main() {
@@ -57,11 +53,19 @@ async function main() {
 
   // Creating new request
   const videoRequest = await createVideoRequest(videomatikApi);
-  console.log(videoRequest);
+  console.log('Video request', videoRequest.id, videoRequest.renderJob?.state);
 
   // Get request status
   const videoRequestId = videoRequest.id;
   await getVideoRequestStatus(videomatikApi, videoRequestId);
 }
 
-main();
+if (!process.env.VIDEOMATIK_API_KEY) {
+  console.error('Set VIDEOMATIK_API_KEY before running this example.');
+  process.exitCode = 1;
+} else {
+  main().catch((error) => {
+    console.error('The video request failed.', error.response?.status || 'No HTTP response');
+    process.exitCode = 1;
+  });
+}
